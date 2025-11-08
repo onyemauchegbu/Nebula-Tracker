@@ -1,0 +1,183 @@
+# Celestial Discovery Token System (CDTS)
+
+A decentralized blockchain-based token ecosystem built on the Stacks blockchain that incentivizes and validates astronomical observations. This smart contract enables citizen scientists and professional astronomers to record celestial discoveries and receive token rewards upon expert verification.
+
+##  Overview
+The Celestial Discovery Token System creates a transparent, immutable record of astronomical observations while providing economic incentives for quality discoveries. Observers submit their findings with precise celestial coordinates, and upon validation by contract administrators, they receive CDT tokens as rewards.
+
+##  Key Features
+### Token System
+- **Token Name**: Celestial Discovery Token
+- **Symbol**: CDT
+- **Decimals**: 6
+- **Standard**: SIP-010 Fungible Token Standard
+
+### Core Functionality
+-  Submit astronomical observations with celestial coordinates
+-  Verify and reward validated discoveries
+-  Track observer performance metrics and contributions
+-  Transfer tokens between accounts
+-  Approve spending allowances for third parties
+-  Administrative token minting capabilities
+
+##  Contract Functions
+### Public Functions
+#### Token Operations
+
+**`transfer-tokens`**
+```clarity
+(transfer-tokens (amount uint) (sender principal) (recipient principal) (memo (optional (buff 34))))
+```
+Transfer tokens from sender to recipient with optional memo.
+
+**`approve-spender`**
+```clarity
+(approve-spender (spender principal) (amount uint))
+```
+Approve a spender to transfer tokens on your behalf.
+
+**`transfer-from-approved`**
+```clarity
+(transfer-from-approved (amount uint) (owner principal) (recipient principal) (memo (optional (buff 34))))
+```
+Transfer tokens from an approved allowance.
+
+#### Observation Functions
+
+**`submit-celestial-observation`**
+```clarity
+(submit-celestial-observation (celestial-body-name (string-ascii 64)) (right-ascension uint) (declination uint))
+```
+Submit a new astronomical observation with celestial coordinates.
+- **celestial-body-name**: Name of the observed celestial object (max 64 characters)
+- **right-ascension**: Right Ascension coordinate
+- **declination**: Declination coordinate
+
+Returns: Observation ID
+
+**`validate-and-reward-observation`**
+```clarity
+(validate-and-reward-observation (observation-id uint) (reward-amount uint))
+```
+*Admin only*. Validate an observation and mint reward tokens to the observer.
+- **observation-id**: ID of the observation to validate
+- **reward-amount**: Number of tokens to mint as reward (minimum: 1,000,000)
+
+#### Administrative Functions
+
+**`mint-tokens-to-address`**
+```clarity
+(mint-tokens-to-address (amount uint) (recipient principal))
+```
+*Admin only*. Mint new tokens to a specified address.
+
+### Read-Only Functions
+
+**`get-token-name`** - Returns token name
+
+**`get-token-symbol`** - Returns token symbol
+
+**`get-token-decimals`** - Returns decimal places
+
+**`get-total-supply`** - Returns current token supply
+
+**`get-balance-of`** - Get balance of an address
+
+**`get-allowance`** - Get spending allowance between two addresses
+
+**`get-observation-details`** - Get details of a specific observation
+
+**`get-astronomer-statistics`** - Get performance metrics for an observer
+
+**`get-total-observations-recorded`** - Get total number of observations
+
+**`check-if-observation-verified`** - Check if an observation is verified
+
+##  Data Structures
+### Observation Record
+```clarity
+{
+  discovering-astronomer: principal,
+  observed-celestial-body: (string-ascii 64),
+  sky-position: {
+    right-ascension: uint,
+    declination: uint
+  },
+  observation-block-height: uint,
+  verification-status: bool,
+  token-reward-issued: uint
+}
+```
+
+### Astronomer Metrics
+```clarity
+{
+  lifetime-observation-count: uint,
+  validated-observation-count: uint,
+  cumulative-token-rewards: uint
+}
+```
+
+##  Error Codes
+| Code | Constant | Description |
+|------|----------|-------------|
+| u100 | ERR-UNAUTHORIZED-ACCESS | Caller is not authorized for this action |
+| u101 | ERR-INSUFFICIENT-TOKEN-BALANCE | Insufficient token balance for transfer |
+| u102 | ERR-INVALID-TOKEN-AMOUNT | Invalid token amount (zero or below minimum) |
+| u103 | ERR-OBSERVATION-ALREADY-VERIFIED | Observation has already been verified |
+| u104 | ERR-OBSERVATION-RECORD-NOT-FOUND | Observation ID does not exist |
+| u105 | ERR-INVALID-CELESTIAL-DATA | Invalid celestial body data |
+| u106 | ERR-TRANSFER-PERMISSION-DENIED | Sender does not have transfer permission |
+| u107 | ERR-ALLOWANCE-EXCEEDED | Transfer amount exceeds approved allowance |
+| u108 | ERR-INVALID-PRINCIPAL | Invalid principal address (e.g., burn address) |
+
+##  Security Features
+### Principal Validation
+The contract validates all user-provided principal addresses to prevent:
+- Tokens being sent to the burn address (`SP000000000000000000002Q6VF78`)
+- Invalid address operations
+
+### Access Control
+- Only the contract deployer can:
+  - Validate observations and issue rewards
+  - Mint new tokens administratively
+- Token holders can only transfer their own tokens
+- Spenders can only transfer up to their approved allowance
+
+### Minimum Reward Threshold
+Observations must be rewarded with at least 1,000,000 tokens (1 CDT with 6 decimals) to prevent spam.
+
+##  Usage Examples
+### Submit an Observation
+```clarity
+(contract-call? .astro-validation submit-celestial-observation 
+  "Supernova SN2024X" 
+  u180000  ;; Right Ascension in microarcseconds
+  u450000  ;; Declination in microarcseconds
+)
+```
+
+### Validate and Reward (Admin Only)
+```clarity
+(contract-call? .astro-validation validate-and-reward-observation 
+  u1           ;; Observation ID
+  u5000000     ;; 5 CDT reward
+)
+```
+
+### Transfer Tokens
+```clarity
+(contract-call? .astro-validation transfer-tokens 
+  u1000000                    ;; 1 CDT
+  tx-sender                   ;; From
+  'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM  ;; To
+  none                        ;; No memo
+)
+```
+
+### Check Observer Statistics
+```clarity
+(contract-call? .astro-validation get-astronomer-statistics 
+  'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
+)
+```
